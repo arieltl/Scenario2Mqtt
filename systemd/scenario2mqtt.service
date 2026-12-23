@@ -1,0 +1,20 @@
+[Unit]
+Description=Scenario IFSEI to MQTT bridge
+Wants=network-online.target
+After=network-online.target
+# Keep retrying forever, even if the broker or the IFSEI is down for a while
+StartLimitIntervalSec=0
+
+[Service]
+# Change the user and paths to match your installation
+User=scenario
+WorkingDirectory=/opt/Scenario2Mqtt
+ExecStart=/opt/Scenario2Mqtt/venv/bin/python main.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=10
+# The bridge does not reconnect to MQTT by itself, so restart it daily
+RuntimeMaxSec=24h
+
+[Install]
+WantedBy=multi-user.target

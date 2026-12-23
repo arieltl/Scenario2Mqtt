@@ -1,11 +1,10 @@
 from mqtt import MqttManager
 from telnetManager import TelnetManager
-from module import *
-import json
+from module import Module, BlindsZone, DimmerZone
 import time
 
 class Manager:
-	def __init__(self, modules:Module,config) -> None:
+	def __init__(self, modules:list[Module],config) -> None:
 		self.modules : dict[int,Module] = {module.id: module for module in modules}
 		self.modIds = [module.id for module in modules]
 		self.mqtt = MqttManager(self.on_message,config["mqttBroker"])
@@ -13,6 +12,7 @@ class Manager:
 		self.telnet.write("$MON6")
 		self.update_status = False
 		self.update_status_i = 0
+		self.last_update_status = None
 		for modId in self.modules:
 			module = self.modules[modId]
 			for zone in module.zones.values():
@@ -69,22 +69,18 @@ class Manager:
 					module_config["brightness"] = True
 					module_config["brightness_scale"] = 63
 					module_config["device"]["model"] = "Dimmer Channel"
-				
+
 				self.mqtt.publish(f"homeassistant/light/{modId}-{zone_n}/config", module_config)
 				self.mqtt.subscribe(f"ifsei/{modId}-{zone_n}/set")
-				
-
 
 	def loop(self):
 		self.mqtt.loop()
 		msg = self.telnet.read()
-		# if msg is not None and len(msg) > 0:
-		# 	print(msg)
 		if msg is not None and msg.startswith("*D") and "z" in msg.lower():
 			module = int(msg[2:4])
 			if module not in self.modules:
 				return
-			
+
 			zones_data = self.modules[module].process_telnet_msg(msg)
 			for zone in zones_data:
 				self.mqtt.publish(f"ifsei/{module}-{zone}/state", self.modules[module].zones[zone].state)
@@ -105,8 +101,8 @@ class Manager:
 
 				if (now - self.last_update_status) >= 600:  # 10 minutes
 					print("Updating status")
-					self.update_status = False  # triggers a new sweep next iteration			
-		
+					self.update_status = False  # triggers a new sweep next iteration
+
 	def on_message(self, msg):
 		if msg.topic.startswith("ifsei/"):
 			module, zone = [int(n) for n in msg.topic.split("/")[1].split("-")]
@@ -115,7 +111,5 @@ class Manager:
 				self.telnet.write(telnet_msg)
 			if msg.topic.endswith("state"):
 				self.mqtt.client.unsubscribe(msg.topic)
-			
+
 			self.mqtt.publish(f"ifsei/{module}-{zone}/state", self.modules[module].zones[zone].state)
-			
-		

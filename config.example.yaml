@@ -1,0 +1,34 @@
+# Copy this file to config.yaml and edit it. config.yaml is ignored by git.
+
+ifsei:
+  host: 192.168.1.50      # IP address of the IFSEI
+  port: 28000
+
+mqttBroker:
+  host: 192.168.1.10      # IP address of the MQTT broker
+  port: 1883
+  username: mqtt_user
+  password: change_me
+
+# Each module/zone pair may be used only once.
+# Write module and zone numbers without leading zeros (4, not 04).
+devices:
+  - type: dimmer
+    name: Living Room Ceiling
+    area: Living Room       # optional: suggested area in Home Assistant
+    module: 1
+    zone: 1
+
+  - type: switch
+    name: Garden Lights
+    area: Garden
+    module: 2
+    zone: 3
+
+  # Blinds use two zones. Support is experimental, see docs/configuration.md.
+  # - type: blinds
+  #   name: Bedroom Blinds
+  #   area: Bedroom
+  #   module: 3
+  #   zone_open: 1
+  #   zone_close: 2

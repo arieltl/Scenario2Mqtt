@@ -1,5 +1,5 @@
 import json
-			
+
 class Zone:
 	def __init__(self, id,name=None,area=None) -> None:
 		self.id = id
@@ -10,7 +10,6 @@ class Zone:
 		return
 	def process_ha_msg(self, msg):
 		return
-	
 
 class DimmerZone(Zone):
 	def __init__(self, id,name=None,area=None) -> None:
@@ -33,7 +32,7 @@ class DimmerZone(Zone):
 			else:
 				self.state["brightness"] = 0
 		return ((self.id, self.state["brightness"]),)
-	
+
 class SwitchZone(Zone):
 	def __init__(self, id,name=None,area=None) -> None:
 		super().__init__(id,name, area)
@@ -61,7 +60,7 @@ class BlindsZone(Zone):
 				self.state = "stopped"
 		if status>0:
 			self.state= "opening" if args[0] == self.id else "closing"
-	
+
 	def process_ha_msg(self, data):
 		if data == "open":
 			self.state = "opening"
@@ -80,7 +79,7 @@ class Module:
 			if isinstance(zone,BlindsZone):
 				self.zones[zone.close_zone_n] = zone
 		self.state = dict()
-		
+
 	def process_telnet_msg(self, msg):
 		changed_zones = []
 		zones_data = msg.lower().split("z")[1:]
@@ -93,46 +92,9 @@ class Module:
 			zone.process_ifsei_msg(zone_status,zone_n)
 			changed_zones.append(zone_n)
 		return changed_zones
-	
+
 	def process_mqtt_msg(self, msg, zone_n):
-		telnet_msg = ""
 		if zone_n not in self.zones:
 			return ""
 		zone_status = self.zones[zone_n].process_ha_msg(msg)
 		return f"$D{self.id:02d}"+"".join(f"Z{z:01d}{v:02d}" for z,v in zone_status)+"T1"
-		
-			
-#Olde architechture
-# class DimmerModule:
-# 	def __init__(self, id, zones) -> None:
-# 		self.id = id
-# 		self.zones = set(zones)
-# 		self.state = dict()
-# 		for zone in zones:
-# 			self.state[zone] = {"state":"OFF", "brightness":0}
-
-
-# 	def process_telnet_msg(self, msg):
-# 		changed_zones = []
-# 		zones_data = msg.lower().split("z")[1:]
-# 		for zone_data in zones_data:
-# 			zone = zone_data[0]
-# 			changed_zones.append(zone)
-# 			brightness = int(zone_data[1:])
-# 			self.state[zone] = {"brightness": brightness,"state": "ON" if brightness > 0 else "OFF"}
-# 		return changed_zones
-	
-# 	def process_mqtt_msg(self, msg, zone):
-# 		telnet_msg = ""
-# 		data = json.loads(msg.payload)
-# 		print(data)
-# 		if "brightness" in data:
-# 			self.state[zone]["brightness"] = data["brightness"]
-# 		if "state" in data:
-# 			self.state[zone]["state"] = data["state"]
-# 			if data["state"] == "ON":
-# 				if self.state[zone]["brightness"] == 0:
-# 					self.state[zone]["brightness"] = 63
-# 				return f"$D{self.id:02d}Z{zone}{self.state[zone]['brightness']:02d}T1"
-# 			else:
-# 				return f"$D{self.id:02d}Z{zone}00T1"

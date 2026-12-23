@@ -4,10 +4,8 @@ import json
 
 
 class MqttManager():
-	def __init__(self,callback) -> None:
-		with open('config.json') as f:
-			# print(json.loads(f))
-			config = json.load(f)["mqttBroker"]
+	def __init__(self,callback,config) -> None:
+		
 		def on_connect(client, userdata, flags, rc):
 			print("Connected with result code "+str(rc))
 		self.client = mqtt.Client()
@@ -21,7 +19,6 @@ class MqttManager():
 
 	# The callback for when a PUBLISH message is received from the server.
 	def on_message(self, client, userdata, msg):
-		print(msg.topic+" "+str(msg.payload))
 		self.callback(msg)
 	def subscribe(self, topic):
 		self.client.subscribe(topic)

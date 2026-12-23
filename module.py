@@ -1,10 +1,11 @@
 import json
 			
 class Zone:
-	def __init__(self, id) -> None:
+	def __init__(self, id,name=None,area=None) -> None:
 		self.id = id
 		self.state = dict()
-
+		self.name = name
+		self.area = area
 	def process_ifsei_msg(self, msg, *args):
 		return
 	def process_ha_msg(self, msg):
@@ -12,8 +13,8 @@ class Zone:
 	
 
 class DimmerZone(Zone):
-	def __init__(self, id) -> None:
-		super().__init__(id)
+	def __init__(self, id,name=None,area=None) -> None:
+		super().__init__(id,name,area)
 		self.state = {"state":"OFF", "brightness":0}
 
 	def process_ifsei_msg(self, status,*args):
@@ -34,8 +35,8 @@ class DimmerZone(Zone):
 		return ((self.id, self.state["brightness"]),)
 	
 class SwitchZone(Zone):
-	def __init__(self, id) -> None:
-		super().__init__(id)
+	def __init__(self, id,name=None,area=None) -> None:
+		super().__init__(id,name, area)
 		self.state = {"state":"OFF"}
 
 	def process_ifsei_msg(self, status,*args):
@@ -46,10 +47,11 @@ class SwitchZone(Zone):
 			self.state["state"] = data["state"]
 		return ((self.id,63 if self.state["state"] == "ON" else 0),)
 class BlindsZone(Zone):
-	def __init__(self, open_zone_n,close_zone_n) -> None:
-		super().__init__(open_zone_n)
+	def __init__(self, open_zone_n,close_zone_n,name=None,area=None) -> None:
+		super().__init__(open_zone_n,name,area)
 		self.close_zone_n = close_zone_n
 		self.state = "stopped"
+
 	def process_ifsei_msg(self, status,*args):
 		if self.state == "opening":
 			if status == 0 and args[0] == self.id:
@@ -58,7 +60,8 @@ class BlindsZone(Zone):
 			if self.state == 0 and args[0] == self.close_zone_n:
 				self.state = "stopped"
 		if status>0:
-			self.state["state"] = "opening" if args[0] == self.id else "closing"
+			self.state= "opening" if args[0] == self.id else "closing"
+	
 	def process_ha_msg(self, data):
 		if data == "open":
 			self.state = "opening"
@@ -87,7 +90,7 @@ class Module:
 				continue
 			zone = self.zones[zone_n]
 			zone_status = int(zone_data[1:])
-			zone.process_ifsei_msg(zone_status)
+			zone.process_ifsei_msg(zone_status,zone_n)
 			changed_zones.append(zone_n)
 		return changed_zones
 	
